@@ -9,6 +9,10 @@ disable-model-invocation: true
 Read the change **cold** as a hostile stranger who never saw the conversation that produced it: assume
 the **design, the implementation, and the tests are wrong**, and make the artifact carry the burden of proof.
 
+**This skill is user-invoked and costs a fresh context.** Most agents hide it from their own catalog, but
+OpenCode ignores `disable-model-invocation` — so if you reached it without the user asking for it, stop
+and confirm before starting the review.
+
 ## 1. Work in a fresh context
 
 Independence is structural, not an instruction to ignore what you already know. Dispatch to a **fresh
@@ -56,6 +60,13 @@ Report the verbatim command and result; an unverified "tests pass" is itself a f
 - **Scope, both ways**: everything the request did not ask for — and everything it *did* ask for that the
   diff omits. For every changed name, key, signature, or value, grep its other consumers: a missing
   registration or call site is invisible in a diff, and is the blocker this method otherwise cannot see.
+- **Shared seam, every use case**: a change made for a few call sites is a change to all of them. For
+  anything with more than one consumer — helper, signature, contract, config key, registration,
+  default — grep the definition's name across the repo and list the consumers the diff never touched,
+  naming what each relies on (argument, return shape, error, order, default). A behaviour change crosses
+  the seam without renaming anything, so trigger on the definition, not on the diff. Then run the tests
+  covering those consumers: a green gate over untested call sites proves nothing, and an existing test
+  going red outside the diff is a blocker.
 
 ## 5. Falsify before you accuse
 
