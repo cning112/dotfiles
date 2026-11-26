@@ -16,12 +16,30 @@ brief, rather than restating the method here and letting the two drift apart.
 
 **This skill edits and commits.** Most agents hide it from their own catalog, but OpenCode ignores
 `disable-model-invocation` — so if you reached this skill without the user asking for it, stop and
-confirm before the first edit or commit, including the §6 polish pass, which edits even when round
-1 accepts and nothing is committed.
+confirm before the first edit or commit, including the §0 pre-flight and the §6 polish pass, which
+edit even when round 1 accepts and nothing is committed.
+
+## 0. Pre-flight — cheap pass, not a round
+
+Before round 1, run a pre-review by reading `~/.agents/skills/pre-review/SKILL.md` and following it
+in your current context. It is cheap because you already hold the change. Its job is to spend round 1's
+fresh context on what only fresh eyes can catch, not on a stale comment or a sibling grep missed.
+
+- **Skip it** when pre-review §5 says to: security, irreversible, or large blast radius go straight to
+  round 1.
+- **Fix only suspects whose trigger you re-ran and saw fire**, then get the gate green. A suspect with no
+  trigger is a nitpick: leave it. The fixes stay uncommitted, because round 1 reviews the working tree
+  in full (§1), so they are reviewed like any other code.
+- **Design suspects go to the user** before round 1, as Design blockers do (§4).
+- **Unresolved suspects** (no confirming run either way) go to round 1 as Location and Trigger only,
+  under §3. The rest of the pre-review report stays with you.
+- It is **not a round**. It does not count toward the cap (§7), closes nothing, and is never a stand-in
+  for a sub-agent you cannot dispatch (§3).
 
 ## 1. The loop
 
 ```
+round 0: pre-flight (optional, §0)  → fix confirmed suspects → gate green
 round 1: review the whole artifact  → blockers? → fix → gate green
 round 2: review the fix diff        → blockers? → fix → gate green
    …                                → none     → polish, then review it → done
@@ -58,7 +76,8 @@ reasoning about the cause, nor the fix it applied — as claims to falsify: the 
 trigger against the fixed tree under §6 of the review method, and a trigger that still fires is a
 blocker again. Without them, a fix aimed at the wrong line passes, because the line it missed is not in
 the diff and only the fixer checked. The passed triggers are a floor, not the agenda: the reviewer
-still hunts fresh for whatever the fix broke.
+still hunts fresh for whatever the fix broke. Round 1 has no previous blockers; its floor is the §0
+pre-flight's unresolved suspects, passed the same way and for the same reason.
 Pass the fixed point explicitly: the review method tells the reviewer to derive one from the remote
 default branch, and a sub-agent has no user to ask and no idea which round it is, so it would re-read
 the whole change instead of the fix.
@@ -121,7 +140,7 @@ fix.
 | Signal | Action |
 | --- | --- |
 | No blockers | Exit. Polish, review it, report. |
-| Round cap reached (**3** review rounds) | Stop and report what is still open. The cap is a runaway guard, not a target — most loops finish in two rounds. The polish pass and its review are exempt: they are cleanup, not another hunt. |
+| Round cap reached (**3** review rounds) | Stop and report what is still open. The cap is a runaway guard, not a target — most loops finish in two rounds. The §0 pre-flight, the polish pass and its review are exempt: they are cleanup, not another hunt. |
 | The same blocker survives two fix attempts | Stop. That is a design problem wearing an implementation costume; another round will not move it. |
 | A round returns only nitpicks and risks | Exit — that is convergence, not incompleteness. |
 
@@ -129,6 +148,8 @@ Rounds cost real tokens, so never start one you cannot say the purpose of.
 
 ## Output
 
+- **Pre-flight**: ran or skipped (and why); suspects fixed, with the trigger re-run; suspects passed to
+  round 1; gate command and result.
 - **Rounds**: one line each — revision reviewed, verdict, blockers, what closed them, gate command and
   result.
 - **Final verdict**: the last round's verdict verbatim, with its risks.
